@@ -26,7 +26,7 @@ export function I18nProvider({ i18n, children }: I18nProviderProps) {
   const language = useSyncExternalStore(
     i18n.subscribe,
     i18n.getSnapshot,
-    i18n.getSnapshot
+    i18n.getServerSnapshot
   );
 
   const setLanguage = useCallback(
