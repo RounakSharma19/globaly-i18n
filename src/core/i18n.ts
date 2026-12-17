@@ -17,12 +17,16 @@ export class I18n<T extends Record<string, any> = any> {
   private listeners = new Set<() => void>();
 
   constructor(private config: I18nConfig<T>) {
+    const detectionContext = {
+      ...(config.detectionContext || {}),
+      storage: config.storage,
+    };
     const detected = config.languageDetector
-      ? config.languageDetector({ storage: config.storage })
+      ? config.languageDetector(detectionContext)
       : config.detectLanguage
-        ? detectLanguage({ storage: config.storage })
+        ? detectLanguage(detectionContext)
         : null;
-    this.currentLang = detected || config.defaultLang;
+    this.currentLang = config.initialLanguage || detected || config.defaultLang;
     this.fallbackLang = config.fallbackLang;
   }
 
@@ -38,6 +42,10 @@ export class I18n<T extends Record<string, any> = any> {
 
   /** Stable primitive snapshot for external-store consumers. */
   getSnapshot = (): string => this.currentLang;
+
+  /** Deterministic server snapshot; pass initialLanguage to hydrate a request locale. */
+  getServerSnapshot = (): string =>
+    this.config.initialLanguage || this.config.defaultLang;
 
   private async loadResources(lang: string): Promise<void> {
     if (this.translations[lang]) return;
