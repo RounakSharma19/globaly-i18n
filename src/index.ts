@@ -19,6 +19,14 @@ export async function createI18n<T extends Record<string, any> = any>(
 
 export { I18n };
 export { i18nMiddleware };
+export type {
+  I18nConfig,
+  LanguageDetectionContext,
+  LanguageDetector,
+  LanguageStorage,
+  Loader,
+  Translation,
+} from "./types";
 export { createGlobalyI18n } from "./createGlobalyI18n";
 export { I18nProvider } from "./react/provider";
 export { useTranslation } from "./react/useTranslation";
