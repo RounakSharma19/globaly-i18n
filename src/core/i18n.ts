@@ -6,18 +6,38 @@ import { detectLanguage } from "../detection/detectLanguage";
 import { I18nConfig } from "../types";
 import { NestedKeys } from "../types/nestedKeys";
 
+const STORAGE_KEY = "globaly-i18n-language";
+
 export class I18n<T extends Record<string, any> = any> {
   private currentLang: string;
   private fallbackLang?: string;
   private translations: Record<string, any> = {};
   private loading = new Map<string, Promise<void>>();
   private cache = new Map<string, any>();
+  private listeners = new Set<() => void>();
 
   constructor(private config: I18nConfig<T>) {
-    const detected = config.detectLanguage ? detectLanguage() : config.defaultLang;
+    const detected = config.languageDetector
+      ? config.languageDetector({ storage: config.storage })
+      : config.detectLanguage
+        ? detectLanguage({ storage: config.storage })
+        : null;
     this.currentLang = detected || config.defaultLang;
     this.fallbackLang = config.fallbackLang;
   }
+
+  private notify(): void {
+    this.listeners.forEach((listener) => listener());
+  }
+
+  /** Subscribe to language changes. Compatible with React useSyncExternalStore. */
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /** Stable primitive snapshot for external-store consumers. */
+  getSnapshot = (): string => this.currentLang;
 
   private async loadResources(lang: string): Promise<void> {
     if (this.translations[lang]) return;
@@ -53,23 +73,37 @@ export class I18n<T extends Record<string, any> = any> {
 
   async loadLanguage(lang: string): Promise<void> {
     await this.loadResources(lang);
-    this.currentLang = lang;
-    this.cache.clear();
+    if (this.currentLang !== lang) {
+      this.currentLang = lang;
+      this.cache.clear();
+      this.notify();
+    }
   }
 
   async setLanguage(lang: string): Promise<void> {
     await this.loadResources(lang);
+    const changed = this.currentLang !== lang;
     this.currentLang = lang;
 
-    if (typeof window !== "undefined") {
+    const storage = this.config.storage;
+    if (storage) {
       try {
-        window.localStorage.setItem("globaly-i18n-language", lang);
+        storage.setItem(STORAGE_KEY, lang);
+      } catch {
+        // Persistence is optional; language switching must still succeed.
+      }
+    } else if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, lang);
       } catch {
         // Storage can be unavailable in private browsing or restricted contexts.
       }
     }
 
-    this.cache.clear();
+    if (changed) {
+      this.cache.clear();
+      this.notify();
+    }
   }
 
   getLanguage(): string {
@@ -82,10 +116,13 @@ export class I18n<T extends Record<string, any> = any> {
       this.translate(String(key), vars, lang);
   }
 
-  async loadNamespace(namespace: string): Promise<void> {
-    const lang = this.currentLang;
-    const data = await this.config.loader(lang, namespace);
+  loadNamespace(namespace: string): Promise<void> {
+    return this.loadNamespaceFor(this.currentLang, namespace);
+  }
 
+  /** Load a namespace for a specific locale without changing the active locale. */
+  async loadNamespaceFor(lang: string, namespace: string): Promise<void> {
+    const data = await this.config.loader(lang, namespace);
     if (!this.translations[lang]) this.translations[lang] = {};
     this.translations[lang][namespace] = data;
     this.cache.clear();
@@ -121,7 +158,6 @@ export class I18n<T extends Record<string, any> = any> {
         return keyPath;
       }
 
-      // Cache the source message, not the count-specific plural result.
       this.cache.set(cacheKey, value);
     }
 
