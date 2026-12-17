@@ -28,8 +28,11 @@ export function detectLanguage(
   if (typeof cookieLang === "string" && cookieLang.trim()) return cookieLang;
 
   const headers = request?.headers || {};
-  const acceptLanguage =
+  const acceptLanguageValue =
     headers["accept-language"] || headers["Accept-Language"];
+  const acceptLanguage = Array.isArray(acceptLanguageValue)
+    ? acceptLanguageValue[0]
+    : acceptLanguageValue;
   if (typeof acceptLanguage === "string" && acceptLanguage.trim()) {
     const preferred = acceptLanguage
       .split(",")
