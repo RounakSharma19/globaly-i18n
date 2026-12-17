@@ -68,6 +68,11 @@ function readOptions(argv: string[]): CliOptions {
     );
   }
 
+  const targets = [...new Set(to.split(",").map((lang) => lang.trim()).filter(Boolean))];
+  if (targets.length === 0) {
+    throw new Error("--to must contain at least one target language");
+  }
+
   const retries = Number(value("--retries", "3"));
   const delayMs = Number(value("--delay-ms", "500"));
   if (!Number.isInteger(retries) || retries < 0 || retries > 10) {
@@ -79,7 +84,7 @@ function readOptions(argv: string[]): CliOptions {
 
   return {
     from,
-    to: [...new Set(to.split(",").map((lang) => lang.trim()).filter(Boolean))],
+    to: targets,
     provider: value("--provider", "mymemory")!,
     dryRun: argv.includes("--dry-run"),
     retries,
@@ -135,7 +140,7 @@ async function translateWithRetry(
     } catch (error) {
       lastError = error;
       if (attempt < retries) {
-        await sleep(Math.max(delayMs, 250 * 2 ** attempt));
+        await sleep(Math.max(delayMs, 250) * 2 ** attempt);
       }
     }
   }
