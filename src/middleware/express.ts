@@ -1,9 +1,18 @@
+declare global {
+  namespace Express {
+    interface Request {
+      language?: string;
+      t?: (key: string, vars?: Record<string, unknown>) => any;
+    }
+  }
+}
+
 type ExpressRequest = {
   query?: Record<string, unknown>;
   cookies?: Record<string, unknown>;
   headers: Record<string, string | string[] | undefined>;
   language?: string;
-  t?: (key: string, vars?: Record<string, unknown>) => unknown;
+  t?: (key: string, vars?: Record<string, unknown>) => any;
 };
 
 function normalizeLanguage(value: unknown): string | undefined {
@@ -16,7 +25,11 @@ function normalizeLanguage(value: unknown): string | undefined {
  * It never changes the shared i18n instance's active language.
  */
 export function i18nMiddleware(i18n: any) {
-  return async function (req: ExpressRequest, _res: unknown, next: (error?: unknown) => void) {
+  return async function (
+    req: ExpressRequest,
+    _res: unknown,
+    next: (error?: unknown) => void
+  ) {
     try {
       const acceptLanguage = req.headers["accept-language"];
       const headerValue = Array.isArray(acceptLanguage)
@@ -26,7 +39,8 @@ export function i18nMiddleware(i18n: any) {
         ?.split(",")
         .map((part) => part.trim())
         .sort((a, b) => {
-          const quality = (value: string) => Number(value.match(/;q=([0-9.]+)/)?.[1] ?? 1);
+          const quality = (value: string) =>
+            Number(value.match(/;q=([0-9.]+)/)?.[1] ?? 1);
           return quality(b) - quality(a);
         })[0]
         ?.split(";")[0];
