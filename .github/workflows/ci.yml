@@ -27,5 +27,9 @@ jobs:
         run: npm test -- --run
       - name: Verify package contents
         run: npm pack --dry-run
-      - name: TypeScript check
+      - name: TypeScript check (core and React entry points)
         run: timeout 120s npx tsc --noEmit --pretty false
+      - name: Smoke-test package entry points
+        run: |
+          node --input-type=module -e "await import('./dist/index.mjs'); await import('./dist/react.mjs')"
+          node -e "require('./dist/index.js'); require('./dist/react.js')"
