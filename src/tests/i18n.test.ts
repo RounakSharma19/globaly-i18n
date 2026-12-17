@@ -75,6 +75,50 @@ describe("globaly-i18n foundation", () => {
     expect(i18n.getLanguage()).toBe("en");
   });
 
+  it("notifies external-store subscribers after a language change", async () => {
+    const i18n = await createI18n({ defaultLang: "en", namespaces: ["common"], loader });
+    let notifications = 0;
+    const unsubscribe = i18n.subscribe(() => { notifications += 1; });
+
+    await i18n.setLanguage("de");
+
+    expect(notifications).toBe(1);
+    expect(i18n.getSnapshot()).toBe("de");
+    unsubscribe();
+    await i18n.setLanguage("en");
+    expect(notifications).toBe(1);
+  });
+
+  it("supports injected language detection and storage adapters", async () => {
+    let persisted = "";
+    const storage = {
+      getItem: () => null,
+      setItem: (_key: string, value: string) => { persisted = value; },
+    };
+    const i18n = await createI18n({
+      defaultLang: "en",
+      namespaces: ["common"],
+      loader,
+      languageDetector: () => "de",
+      storage,
+    });
+
+    expect(i18n.getLanguage()).toBe("de");
+    await i18n.setLanguage("en");
+    expect(persisted).toBe("en");
+  });
+
+  it("uses an explicit initial language for deterministic SSR snapshots", async () => {
+    const i18n = await createI18n({
+      defaultLang: "en",
+      initialLanguage: "de",
+      namespaces: ["common"],
+      loader,
+    });
+    expect(i18n.getLanguage()).toBe("de");
+    expect(i18n.getServerSnapshot()).toBe("de");
+  });
+
   it("returns the key for missing translations", async () => {
     const i18n = await createI18n({ defaultLang: "en", namespaces: ["common"], loader });
     expect(i18n.t("common:missing.key" as any)).toBe("missing.key");
