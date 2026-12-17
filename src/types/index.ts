@@ -7,5 +7,6 @@ export interface I18nConfig<T = Translation> {
   fallbackLang?: string;
   namespaces?: string[];
   detectLanguage?: boolean;
+  debug?: boolean;
   loader: Loader;
 }
