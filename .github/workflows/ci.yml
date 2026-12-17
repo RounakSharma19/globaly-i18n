@@ -8,8 +8,9 @@ on:
 
 jobs:
   quality:
-    name: Build, typecheck, and test
+    name: Build, test, and typecheck
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,9 +23,9 @@ jobs:
         run: npm ci
       - name: Build package
         run: npm run build
-      - name: TypeScript check
-        run: npx tsc --noEmit
       - name: Run tests
         run: npm test -- --run
       - name: Verify package contents
         run: npm pack --dry-run
+      - name: TypeScript check
+        run: timeout 120s npx tsc --noEmit --pretty false
