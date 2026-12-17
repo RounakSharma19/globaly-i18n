@@ -114,7 +114,7 @@ async function translateWithRetry(
   const placeholders = collectPlaceholders(text);
   const tokens = placeholders.map((_, index) => `__GLOBALY_I18N_TOKEN_${index}__`);
   let tokenIndex = 0;
-  const protectedText = text.replace(/\\{[^{}]+\\}/g, () => {
+  const protectedText = text.replace(/[{][^{}]+[}]/g, () => {
     const token = tokens[tokenIndex];
     tokenIndex += 1;
     return token;
