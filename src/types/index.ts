@@ -28,6 +28,10 @@ export interface I18nConfig<T = Translation> {
   detectLanguage?: boolean;
   /** Preferred injectable detector. Takes precedence over detectLanguage. */
   languageDetector?: LanguageDetector;
+  /** Optional request context used by the detector during SSR. */
+  detectionContext?: LanguageDetectionContext;
+  /** Explicit initial locale, useful for server rendering and hydration. */
+  initialLanguage?: string;
   /** Optional persistence adapter. Omit to use guarded browser localStorage. */
   storage?: LanguageStorage;
   debug?: boolean;
