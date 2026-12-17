@@ -25,6 +25,14 @@ class MyMemoryProvider implements TranslationProvider {
       }
     );
 
+    if (
+      response.data?.responseStatus !== undefined &&
+      Number(response.data.responseStatus) !== 200
+    ) {
+      throw new Error(
+        response.data?.responseDetails || "Translation provider rejected the request"
+      );
+    }
     const translated = response.data?.responseData?.translatedText;
     if (typeof translated !== "string" || !translated.trim()) {
       throw new Error("Translation provider returned an empty or invalid result");
@@ -105,9 +113,11 @@ async function translateWithRetry(
 ): Promise<string> {
   const placeholders = collectPlaceholders(text);
   const tokens = placeholders.map((_, index) => `__GLOBALY_I18N_TOKEN_${index}__`);
-  let protectedText = text;
-  placeholders.forEach((placeholder, index) => {
-    protectedText = protectedText.replace(placeholder, tokens[index]);
+  let tokenIndex = 0;
+  const protectedText = text.replace(/\\{[^{}]+\\}/g, () => {
+    const token = tokens[tokenIndex];
+    tokenIndex += 1;
+    return token;
   });
 
   let lastError: unknown;
