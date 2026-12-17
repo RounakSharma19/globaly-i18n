@@ -48,7 +48,7 @@ describe("globaly-i18n foundation", () => {
 
   it("loads and uses fallback language resources", async () => {
     const i18n = await createI18n({
-      defaultLang: "en",
+      defaultLang: "de",
       fallbackLang: "en",
       namespaces: ["common"],
       loader,
