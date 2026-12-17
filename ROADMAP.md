@@ -22,6 +22,10 @@ This roadmap prioritizes production reliability while preserving the existing pu
 - Treat empty-string translations as valid values.
 - Coalesce concurrent resource loads for the same locale.
 - Add a debug option to the public configuration type.
+- Add external-store subscriptions and React `useSyncExternalStore` integration.
+- Add injectable language detection, storage adapters, request detection context, and deterministic initial locale support.
+- Harden translation CLI with provider abstraction, retry/backoff, throttling, placeholder validation, nested JSON preservation, and dry-run mode.
+- Publish a dedicated React subpath and clarify actual framework adapter support.
 
 ### Acceptance criteria
 - Two concurrent Express requests can translate in different locales without affecting each other.
@@ -50,17 +54,15 @@ This roadmap prioritizes production reliability while preserving the existing pu
 - Add ICU-compatible message formatting behind a clearly documented API.
 - Add locale-aware date, time, number, currency, and unit formatting using JavaScript Intl APIs.
 - Improve BCP 47 locale normalization and regional fallback behavior.
-- Add configurable storage and detection adapters.
-- Add language-change subscriptions while preserving existing React hooks.
 - Add RTL metadata/helpers without coupling the core to a UI framework.
 
 ## Release 4 — CLI quality and localization workflow
 - Add a project configuration file and an init command.
 - Add check, unused, sync, validate, and report commands.
-- Preserve nested JSON values and comments where supported by the chosen file format.
-- Add dry-run, deterministic output, retries, rate limiting, and provider abstraction to translation generation.
+- Preserve comments where supported by the chosen file format.
+- Add deterministic output and provider-specific quality checks.
 - Never overwrite approved translations without explicit opt-in.
-- Support CI-friendly non-zero exit codes and machine-readable reports.
+- Support machine-readable reports.
 
 ## Release 5 — Framework adapters
 - Next.js App Router and Pages Router integration, including SSR and hydration guidance.
