@@ -489,3 +489,65 @@ If you find this library useful:
 * ⭐ Star the repository
 * 📦 Share it with other developers
 * 🐛 Report issues or suggest improvements
+
+---
+
+# 🌐 Locale-aware Formatting
+
+The formatting helpers use the built-in JavaScript `Intl` APIs, so output follows the locale conventions of the requested language and region.
+
+## ICU Message Format
+
+`formatMessage` supports named arguments, `select`, `plural`, and `selectordinal`, including nested message branches.
+
+```ts
+import { formatMessage } from "globaly-i18n";
+
+formatMessage(
+  "{count, plural, =0 {No messages} one {# message} other {# messages}}",
+  { count: 3 },
+  "en"
+); // "3 messages"
+
+formatMessage(
+  "{gender, select, female {She} male {He} other {They}} joined.",
+  { gender: "female" },
+  "en"
+); // "She joined."
+```
+
+Plural categories are selected with `Intl.PluralRules`. The message syntax supports the common ICU argument forms listed above; it is not a complete replacement for every ICU MessageFormat feature (for example, apostrophe-escaping rules and date/number argument styles).
+
+## Date and time
+
+```ts
+import { formatDate, formatTime, formatDateTime } from "globaly-i18n";
+
+formatDate(new Date(), "de-DE");
+formatTime(new Date(), "en-GB", { timeZone: "Europe/Berlin" });
+formatDateTime(new Date(), "en-US", { dateStyle: "full", timeZone: "UTC" });
+```
+
+## Numbers, currency, percentages and units
+
+```ts
+import { formatNumber, formatCurrency, formatPercent, formatUnit } from "globaly-i18n";
+
+formatNumber(123456.78, "de-DE");
+formatCurrency(19.99, "EUR", "de-DE");
+formatPercent(0.25, "en-US");
+formatUnit(5, "kilometer", "en-US", { unitDisplay: "short" });
+```
+
+API signatures:
+
+- `formatNumber(value, locale?, options?)`
+- `formatCurrency(value, currency, locale?, options?)`
+- `formatPercent(value, locale?, options?)`
+- `formatUnit(value, unit, locale?, options?)`
+- `formatDate(value, locale?, options?)`
+- `formatTime(value, locale?, options?)`
+- `formatDateTime(value, locale?, options?)`
+
+All formatting options are standard `Intl.DateTimeFormatOptions` or `Intl.NumberFormatOptions`. Unit identifiers must be supported by the runtime's `Intl.NumberFormat` implementation.
+

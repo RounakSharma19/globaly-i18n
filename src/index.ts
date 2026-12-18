@@ -30,3 +30,16 @@ export type {
 export { createGlobalyI18n } from "./createGlobalyI18n";
 export { I18nProvider } from "./react/provider";
 export { useTranslation } from "./react/useTranslation";
+
+export { formatMessage } from "./formatting/icu";
+export type { MessageValues } from "./formatting/icu";
+export {
+  formatDate,
+  formatTime,
+  formatDateTime,
+  formatNumber,
+  formatCurrency,
+  formatPercent,
+  formatUnit,
+} from "./formatting/intl";
+export type { DateInput } from "./formatting/intl";
