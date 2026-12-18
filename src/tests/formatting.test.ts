@@ -38,7 +38,7 @@ describe("Intl formatting helpers", () => {
   });
 
   it("formats measurement units", () => {
-    expect(formatUnit(5, "kilometer", "en-US")).toContain("kilometer");
+    expect(formatUnit(5, "kilometer", "en-US", { unitDisplay: "long" })).toContain("kilometers");
     expect(formatUnit(20, "celsius", "en-US")).toContain("°C");
   });
 
