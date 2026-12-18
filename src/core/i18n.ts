@@ -6,128 +6,173 @@ import { detectLanguage } from "../detection/detectLanguage";
 import { I18nConfig } from "../types";
 import { NestedKeys } from "../types/nestedKeys";
 
+const STORAGE_KEY = "globaly-i18n-language";
+
 export class I18n<T extends Record<string, any> = any> {
   private currentLang: string;
   private fallbackLang?: string;
   private translations: Record<string, any> = {};
-
-  // ⚡ translation cache
+  private loading = new Map<string, Promise<void>>();
   private cache = new Map<string, any>();
+  private listeners = new Set<() => void>();
 
   constructor(private config: I18nConfig<T>) {
-    const detected = config.detectLanguage
-      ? detectLanguage()
-      : config.defaultLang;
-
-    this.currentLang = detected || config.defaultLang;
+    const detectionContext = {
+      ...(config.detectionContext || {}),
+      storage: config.storage,
+    };
+    const detected = config.languageDetector
+      ? config.languageDetector(detectionContext)
+      : config.detectLanguage
+        ? detectLanguage(detectionContext)
+        : null;
+    this.currentLang = config.initialLanguage || detected || config.defaultLang;
     this.fallbackLang = config.fallbackLang;
   }
 
-  async loadLanguage(lang: string) {
-    if (this.config.namespaces) {
-      const data = await loadNamespaces(
-        lang,
-        this.config.namespaces,
-        this.config.loader
-      );
+  private notify(): void {
+    this.listeners.forEach((listener) => listener());
+  }
 
-      this.translations[lang] = data;
-    } else {
-      const data = await this.config.loader(lang);
-      this.translations[lang] = { default: data };
+  /** Subscribe to language changes. Compatible with React useSyncExternalStore. */
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /** Stable primitive snapshot for external-store consumers. */
+  getSnapshot = (): string => this.currentLang;
+
+  /** Deterministic server snapshot; pass initialLanguage to hydrate a request locale. */
+  getServerSnapshot = (): string =>
+    this.config.initialLanguage || this.config.defaultLang;
+
+  private async loadResources(lang: string): Promise<void> {
+    if (this.translations[lang]) return;
+
+    const pending = this.loading.get(lang);
+    if (pending) return pending;
+
+    const task = (async () => {
+      if (this.config.namespaces?.length) {
+        this.translations[lang] = await loadNamespaces(
+          lang,
+          this.config.namespaces,
+          this.config.loader
+        );
+      } else {
+        const data = await this.config.loader(lang);
+        this.translations[lang] = { default: data };
+      }
+    })();
+
+    this.loading.set(lang, task);
+    try {
+      await task;
+    } finally {
+      this.loading.delete(lang);
     }
+  }
 
+  /** Load resources without changing the instance's active language. */
+  async ensureLanguageLoaded(lang: string): Promise<void> {
+    await this.loadResources(lang);
+  }
+
+  async loadLanguage(lang: string): Promise<void> {
+    await this.loadResources(lang);
+    if (this.currentLang !== lang) {
+      this.currentLang = lang;
+      this.cache.clear();
+      this.notify();
+    }
+  }
+
+  async setLanguage(lang: string): Promise<void> {
+    await this.loadResources(lang);
+    const changed = this.currentLang !== lang;
     this.currentLang = lang;
 
-    // clear cache
-    this.cache.clear();
+    const storage = this.config.storage;
+    if (storage) {
+      try {
+        storage.setItem(STORAGE_KEY, lang);
+      } catch {
+        // Persistence is optional; language switching must still succeed.
+      }
+    } else if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, lang);
+      } catch {
+        // Storage can be unavailable in private browsing or restricted contexts.
+      }
+    }
+
+    if (changed) {
+      this.cache.clear();
+      this.notify();
+    }
   }
 
- async setLanguage(lang: string) {
-  if (!this.translations[lang]) {
-    await this.loadLanguage(lang);
-  }
-
-  this.currentLang = lang;
-
-  // persist language
-  if (typeof window !== "undefined") {
-    localStorage.setItem("globaly-i18n-language", lang);
-  }
-
-  this.cache.clear();
-}
-
-  getLanguage() {
+  getLanguage(): string {
     return this.currentLang;
   }
 
-  /**
-   * ⚡ Lazy load a namespace
-   * Useful for large apps
-   */
-  async loadNamespace(namespace: string) {
-    const data = await this.config.loader(this.currentLang, namespace);
+  /** Return a translator bound to one language without mutating shared state. */
+  getTranslator(lang: string) {
+    return <K extends NestedKeys<T>>(key: K, vars?: any) =>
+      this.translate(String(key), vars, lang);
+  }
 
-    if (!this.translations[this.currentLang]) {
-      this.translations[this.currentLang] = {};
-    }
+  loadNamespace(namespace: string): Promise<void> {
+    return this.loadNamespaceFor(this.currentLang, namespace);
+  }
 
-    this.translations[this.currentLang][namespace] = data;
-
-    // clear cache
+  /** Load a namespace for a specific locale without changing the active locale. */
+  async loadNamespaceFor(lang: string, namespace: string): Promise<void> {
+    const data = await this.config.loader(lang, namespace);
+    if (!this.translations[lang]) this.translations[lang] = {};
+    this.translations[lang][namespace] = data;
     this.cache.clear();
   }
 
   t<K extends NestedKeys<T>>(key: K, vars?: any) {
-    let keyStr = String(key);
-    let namespace = "default";
-
-    if (keyStr.includes(":")) {
-      const parts = keyStr.split(":");
-
-      namespace = parts[0];
-      keyStr = parts[1];
-    }
-
-    const cacheKey = `${this.currentLang}:${namespace}:${keyStr}`;
-
-    if (this.cache.has(cacheKey)) {
-      const cached = this.cache.get(cacheKey);
-      return typeof cached === "string" ? interpolate(cached, vars) : cached;
-    }
-
-    const langData = this.translations[this.currentLang]?.[namespace] || {};
-
-    let value = getNested(langData, keyStr);
-
-    if (!value && this.fallbackLang) {
-      const fallbackData =
-        this.translations[this.fallbackLang]?.[namespace] || {};
-
-      value = getNested(fallbackData, keyStr);
-    }
-
- if (!value) {
-  if (this.config.debug) {
-    console.warn(
-      `[globaly-i18n] Missing translation → ${namespace}:${keyStr}`
-    );
+    return this.translate(String(key), vars, this.currentLang);
   }
 
-  return keyStr;
-}
+  private translate(key: string, vars: any, lang: string): any {
+    const separator = key.indexOf(":");
+    const namespace = separator >= 0 ? key.slice(0, separator) : "default";
+    const keyPath = separator >= 0 ? key.slice(separator + 1) : key;
+    const cacheKey = `${lang}:${namespace}:${keyPath}`;
+
+    let value: any;
+    if (this.cache.has(cacheKey)) {
+      value = this.cache.get(cacheKey);
+    } else {
+      value = getNested(this.translations[lang]?.[namespace], keyPath);
+
+      if ((value === undefined || value === null) && this.fallbackLang) {
+        value = getNested(
+          this.translations[this.fallbackLang]?.[namespace],
+          keyPath
+        );
+      }
+
+      if (value === undefined || value === null) {
+        if (this.config.debug) {
+          console.warn(`[globaly-i18n] Missing translation → ${namespace}:${keyPath}`);
+        }
+        return keyPath;
+      }
+
+      this.cache.set(cacheKey, value);
+    }
 
     if (vars?.count !== undefined) {
-      value = resolvePlural(value, vars.count, this.currentLang);
+      value = resolvePlural(value, vars.count, lang);
     }
 
-    this.cache.set(cacheKey, value);
-
-    if (typeof value === "string") {
-      return interpolate(value, vars);
-    }
-
-    return value;
+    return typeof value === "string" ? interpolate(value, vars) : value;
   }
 }

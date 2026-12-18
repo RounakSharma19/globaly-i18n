@@ -2,7 +2,7 @@
 
 Lightweight **internationalization (i18n) and translation library for JavaScript and TypeScript** with support for **namespaces, lazy loading, caching, middleware, language detection, CLI tools, and type-safe translations**.
 
-Designed to work seamlessly in **frontend and backend applications**, including **Node.js, React, Vue, Next.js, Express, and NestJS**.
+Designed for JavaScript and TypeScript applications. The core runtime is framework-agnostic, with dedicated **React** and **Express** integrations. Other frameworks can use the core API, but do not have dedicated adapters in this release.
 
 ![npm version](https://img.shields.io/npm/v/globaly-i18n)
 ![weekly downloads](https://img.shields.io/npm/dw/globaly-i18n)
@@ -27,12 +27,12 @@ Designed to work seamlessly in **frontend and backend applications**, including 
 * ⚡ Translation caching for performance
 * 📦 Lazy namespace loading
 * ⚛ React hook support
-* 🧩 Express & NestJS middleware support
+* 🧩 Express request-scoped middleware support
 * 🧠 TypeScript autocomplete for translation keys
 * 🛠 CLI translation key extraction
 * 🌐 CLI translation generator
 * ⚡ Lightweight and fast
-* 🖥 Works in Node.js, React, Vue, Next.js and other frameworks
+* 🖥 Framework-agnostic core with React and Express integrations
 
 ---
 
@@ -300,17 +300,17 @@ t("auth:login.button");
 Run
 
 ```bash
-npx globaly-i18n extract src
+npx globaly-i18n-extract src
 ```
 
 ---
 
 # 🌐 CLI Translation Generator
 
-Automatically generate translated files.
+Generate missing translated strings while preserving existing translations and nested JSON values. The default provider is MyMemory; requests are throttled and retried on failure. Use `--dry-run` to preview without writing files.
 
 ```bash
-npx globaly-i18n translate --from en --to de,fr,es
+npx globaly-i18n-translate --from en --to de,fr,es --root locales --dry-run
 ```
 
 Example output
