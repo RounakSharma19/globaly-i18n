@@ -1,6 +1,6 @@
 /** Locale-aware relative time formatting. */
 export function formatRelativeTime(
-  value: number | Date,
+  value: number,
   unit: Intl.RelativeTimeFormatUnit,
   locale: string,
   options: Intl.RelativeTimeFormatOptions = { numeric: "auto" }
@@ -9,7 +9,7 @@ export function formatRelativeTime(
     throw new Error("Intl.RelativeTimeFormat is not available in this runtime");
   }
   const formatter = new Intl.RelativeTimeFormat(locale, options);
-  return formatter.format(value instanceof Date ? value.getTime() : value, unit);
+  return formatter.format(value, unit);
 }
 
 /** Choose a natural unit and format a date relative to a reference date. */
