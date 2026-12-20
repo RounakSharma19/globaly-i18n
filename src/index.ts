@@ -31,3 +31,8 @@ export type {
 export { createGlobalyI18n } from "./createGlobalyI18n";
 export { I18nProvider } from "./react/provider";
 export { useTranslation } from "./react/useTranslation";
+
+export { formatRelativeTime, formatRelativeDate } from "./formatting/relativeTime";
+export { formatList } from "./formatting/list";
+export { formatDisplayName } from "./formatting/displayNames";
+export { getLocaleDirection, isRTL } from "./formatting/direction";
