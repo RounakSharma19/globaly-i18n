@@ -519,3 +519,34 @@ const i18n = await createI18n({
 
 For `de-AT`, lookup order is `de-AT`, `de`, configured fallbacks
 (`de`, then `fr`), and finally `en`.
+
+
+# 🌐 Locale Formatting and RTL (v1.3.0)
+
+## Relative time
+```ts
+import { formatRelativeDate, formatRelativeTime } from "globaly-i18n";
+formatRelativeTime(-1, "day", "en"); // "yesterday"
+formatRelativeDate(new Date(Date.now() - 3600000), "de");
+```
+
+## List formatting
+```ts
+import { formatList } from "globaly-i18n";
+formatList(["Tea", "Coffee", "Water"], "en");
+formatList(["Tea", "Coffee"], "en", { type: "disjunction" });
+```
+
+## Display names
+```ts
+import { formatDisplayName } from "globaly-i18n";
+formatDisplayName("DE", "en", "region"); // "Germany"
+formatDisplayName("fr", "en", "language"); // "French"
+```
+
+## RTL direction
+```ts
+import { getLocaleDirection, isRTL } from "globaly-i18n";
+getLocaleDirection("ar"); // "rtl"
+isRTL("he-IL"); // true
+```
