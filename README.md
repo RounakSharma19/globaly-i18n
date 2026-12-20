@@ -551,3 +551,32 @@ API signatures:
 
 All formatting options are standard `Intl.DateTimeFormatOptions` or `Intl.NumberFormatOptions`. Unit identifiers must be supported by the runtime's `Intl.NumberFormat` implementation.
 
+
+
+# v1.2 localization utilities
+
+## Fallback chains
+
+Configure `fallbackLang` as a string or ordered array. Regional locales automatically try their base language first. Example: `de-AT -> de -> en`.
+
+## Translation validation
+
+Run `npx globaly-i18n-check --root=locales --source=en` to detect missing keys, unused target keys, empty translations and placeholder mismatches. The command exits with status 1 when it finds issues.
+
+## Additional Intl helpers
+
+The package exports `formatRelativeTime`, `formatList`, `formatDisplayName` and `compareLocaleStrings`, in addition to the existing date, number, currency, percent and unit helpers.
+
+## RTL support
+
+Use `getLocaleDirection('ar-EG')`, `isRTL('he')`, or `i18n.getDirection()` to determine text direction. The library does not modify the DOM; use the result to set your document's `dir` attribute.
+
+## Plugins
+
+Pass plugins through `createI18n({ plugins: [...] })` or install them with `i18n.use(plugin)`. A plugin provides a unique `name` and an `install(api)` method. It can subscribe to locale changes and return a cleanup function. Call `i18n.destroy()` to dispose installed plugins.
+
+## Optional AI translation adapter
+
+`createOpenAICompatibleProvider({ apiKey, model, endpoint?, fetcher? })` creates a translator compatible with OpenAI Chat Completions APIs. It makes no request until `provider.translate(...)` is called. Keep API keys on a trusted server; do not expose secrets in browser bundles. Custom endpoints and fetch implementations allow compatible gateways and local services.
+
+Note: `formatMessage` currently supports a useful subset of ICU MessageFormat, not the complete specification.

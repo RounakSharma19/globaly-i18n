@@ -10,30 +10,33 @@ export interface LanguageDetectionContext {
   };
   storage?: LanguageStorage;
 }
-
-export type LanguageDetector = (
-  context?: LanguageDetectionContext
-) => string | null | undefined;
-
+export type LanguageDetector = (context?: LanguageDetectionContext) => string | null | undefined;
 export interface LanguageStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
-
+export interface I18nPlugin<T = Translation> {
+  name: string;
+  install(i18n: I18nPluginContext<T>): void | (() => void);
+}
+export interface I18nPluginContext<T = Translation> {
+  getLanguage(): string;
+  getTranslator(lang: string): (key: string, vars?: any) => any;
+  setLanguage(lang: string): Promise<void>;
+  onLanguageChanged(listener: (language: string) => void): () => void;
+}
 export interface I18nConfig<T = Translation> {
   defaultLang: string;
-  fallbackLang?: string;
+  /** One or more fallback locales, tried in order after locale and its base language. */
+  fallbackLang?: string | string[];
   namespaces?: string[];
-  /** Legacy switch: enables the built-in browser/request language detector. */
   detectLanguage?: boolean;
-  /** Preferred injectable detector. Takes precedence over detectLanguage. */
   languageDetector?: LanguageDetector;
-  /** Optional request context used by the detector during SSR. */
   detectionContext?: LanguageDetectionContext;
-  /** Explicit initial locale, useful for server rendering and hydration. */
   initialLanguage?: string;
-  /** Optional persistence adapter. Omit to use guarded browser localStorage. */
   storage?: LanguageStorage;
   debug?: boolean;
   loader: Loader;
+  /** Optional extensions installed once when the instance is constructed. */
+  plugins?: I18nPlugin<T>[];
 }
