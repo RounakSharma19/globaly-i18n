@@ -17,6 +17,8 @@ export async function createI18n<T extends Record<string, any> = any>(
 
 export { I18n };
 export { getFallbackLanguages } from "./core/fallback";
+export { validateTranslations } from "./validation/validate";
+export type { ValidationIssue, ValidationIssueType, ValidationResult } from "./validation/validate";
 export { i18nMiddleware };
 export type {
   I18nConfig,

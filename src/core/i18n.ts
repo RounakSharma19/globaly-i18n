@@ -99,7 +99,7 @@ export class I18n<T extends Record<string, any> = any> {
   }
 
   async setLanguage(lang: string): Promise<void> {
-    await this.loadResources(lang);
+    await this.loadFallbackResources(lang);
     const changed = this.currentLang !== lang;
     this.currentLang = lang;
 
@@ -135,7 +135,11 @@ export class I18n<T extends Record<string, any> = any> {
   }
 
   loadNamespace(namespace: string): Promise<void> {
-    return this.loadNamespaceFor(this.currentLang, namespace);
+    return Promise.all(
+      this.getFallbackChain(this.currentLang).map((locale) =>
+        this.loadNamespaceFor(locale, namespace)
+      )
+    ).then(() => undefined);
   }
 
   /** Load a namespace for a specific locale without changing the active locale. */
