@@ -5,12 +5,13 @@ import { resolvePlural } from "../plural/pluralRules";
 import { detectLanguage } from "../detection/detectLanguage";
 import { I18nConfig } from "../types";
 import { NestedKeys } from "../types/nestedKeys";
+import { getFallbackLanguages } from "./fallback";
 
 const STORAGE_KEY = "globaly-i18n-language";
 
 export class I18n<T extends Record<string, any> = any> {
   private currentLang: string;
-  private fallbackLang?: string;
+  private fallbackLang: string[];
   private translations: Record<string, any> = {};
   private loading = new Map<string, Promise<void>>();
   private cache = new Map<string, any>();
@@ -27,7 +28,7 @@ export class I18n<T extends Record<string, any> = any> {
         ? detectLanguage(detectionContext)
         : null;
     this.currentLang = config.initialLanguage || detected || config.defaultLang;
-    this.fallbackLang = config.fallbackLang;
+    this.fallbackLang = config.fallbackLang ? (Array.isArray(config.fallbackLang) ? config.fallbackLang : [config.fallbackLang]) : [];
   }
 
   private notify(): void {
@@ -74,13 +75,22 @@ export class I18n<T extends Record<string, any> = any> {
     }
   }
 
+  private getFallbackChain(lang: string): string[] {
+    return getFallbackLanguages(lang, this.fallbackLang, this.config.defaultLang);
+  }
+
+  private async loadFallbackResources(lang: string): Promise<void> {
+    const chain = this.getFallbackChain(lang);
+    await Promise.all(chain.map((locale) => this.loadResources(locale)));
+  }
+
   /** Load resources without changing the instance's active language. */
   async ensureLanguageLoaded(lang: string): Promise<void> {
-    await this.loadResources(lang);
+    await this.loadFallbackResources(lang);
   }
 
   async loadLanguage(lang: string): Promise<void> {
-    await this.loadResources(lang);
+    await this.loadFallbackResources(lang);
     if (this.currentLang !== lang) {
       this.currentLang = lang;
       this.cache.clear();
@@ -150,13 +160,13 @@ export class I18n<T extends Record<string, any> = any> {
     if (this.cache.has(cacheKey)) {
       value = this.cache.get(cacheKey);
     } else {
-      value = getNested(this.translations[lang]?.[namespace], keyPath);
-
-      if ((value === undefined || value === null) && this.fallbackLang) {
-        value = getNested(
-          this.translations[this.fallbackLang]?.[namespace],
-          keyPath
-        );
+      value = undefined;
+      for (const locale of this.getFallbackChain(lang)) {
+        const candidate = getNested(this.translations[locale]?.[namespace], keyPath);
+        if (candidate !== undefined && candidate !== null) {
+          value = candidate;
+          break;
+        }
       }
 
       if (value === undefined || value === null) {

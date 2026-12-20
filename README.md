@@ -489,3 +489,33 @@ If you find this library useful:
 * ⭐ Star the repository
 * 📦 Share it with other developers
 * 🐛 Report issues or suggest improvements
+
+
+# 🔎 Translation Validation (v1.2.0)
+
+Check target locale files against a source locale for missing keys, unused keys,
+empty strings, and interpolation placeholder mismatches.
+
+```bash
+npx globaly-i18n-check --source en --locales ./locales
+```
+
+The command compares matching JSON files in each locale directory and exits
+with a non-zero status when validation issues are found.
+
+## Fallback chains
+
+Set one fallback locale or an ordered list. Regional parents are checked
+automatically before configured fallbacks, and the default locale is always
+last. Duplicate locales are removed.
+
+```ts
+const i18n = await createI18n({
+  defaultLang: "en",
+  fallbackLang: ["de", "fr"],
+  loader,
+});
+```
+
+For `de-AT`, lookup order is `de-AT`, `de`, configured fallbacks
+(`de`, then `fr`), and finally `en`.

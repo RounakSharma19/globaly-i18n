@@ -10,14 +10,13 @@ export async function createI18n<T extends Record<string, any> = any>(
 
   await i18n.loadLanguage(initialLanguage);
 
-  if (config.fallbackLang && config.fallbackLang !== initialLanguage) {
-    await i18n.ensureLanguageLoaded(config.fallbackLang);
-  }
+
 
   return i18n;
 }
 
 export { I18n };
+export { getFallbackLanguages } from "./core/fallback";
 export { i18nMiddleware };
 export type {
   I18nConfig,

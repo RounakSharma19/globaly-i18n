@@ -22,7 +22,7 @@ export interface LanguageStorage {
 
 export interface I18nConfig<T = Translation> {
   defaultLang: string;
-  fallbackLang?: string;
+  fallbackLang?: string | string[];
   namespaces?: string[];
   /** Legacy switch: enables the built-in browser/request language detector. */
   detectLanguage?: boolean;
