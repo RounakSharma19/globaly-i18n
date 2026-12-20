@@ -32,6 +32,10 @@ function parseOptions(input: string): Map<string, string> {
   let i = 0;
   while (i < input.length) {
     while (/\s|,/u.test(input[i] || "")) i++;
+    if (input.slice(i).startsWith("offset:")) {
+      while (i < input.length && !/\s/u.test(input[i])) i++;
+      continue;
+    }
     if (i >= input.length) break;
     const start = i;
     while (i < input.length && !/\s|\{/u.test(input[i])) i++;
