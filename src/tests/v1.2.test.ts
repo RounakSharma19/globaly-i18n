@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createI18n } from "../index";
 import { getFallbackLanguages } from "../core/fallback";
 import { validateTranslations } from "../validation/validate";
-import { createI18n } from "../index";
 
 describe("v1.2.0 fallback chains", () => {
   it("orders regional, configured, and default fallbacks without duplicates", () => {
@@ -13,8 +13,6 @@ describe("v1.2.0 fallback chains", () => {
     expect(getFallbackLanguages("zh_Hant_TW", undefined, "en"))
       .toEqual(["zh-Hant-TW", "zh-Hant", "zh", "en"]);
   });
-});
-
 
   it("uses regional parents and configured fallback locales at runtime", async () => {
     const data: Record<string, Record<string, unknown>> = {
@@ -33,7 +31,9 @@ describe("v1.2.0 fallback chains", () => {
     expect(i18n.t("common:description" as any)).toBe("Description en français");
     expect(i18n.t("common:last" as any)).toBe("Default value");
   });
-\ndescribe("v1.2.0 translation validation", () => {
+});
+
+describe("v1.2.0 translation validation", () => {
   it("detects missing, unused, empty, and placeholder mismatch issues", () => {
     const result = validateTranslations(
       { greeting: "Hello {name}", nested: { title: "Title" }, count: "Items {count}" },
