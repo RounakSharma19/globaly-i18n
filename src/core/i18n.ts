@@ -129,6 +129,16 @@ export class I18n<T extends Record<string, any> = any> {
     return this.currentLang;
   }
 
+  /** Return a serializable snapshot of loaded locale resources for SSR hydration. */
+  getResources(): Record<string, Record<string, any>> {
+    return Object.fromEntries(
+      Object.entries(this.translations).map(([locale, namespaces]) => [
+        locale,
+        { ...namespaces },
+      ])
+    );
+  }
+
   /** Return a translator bound to one language without mutating shared state. */
   getTranslator(lang: string) {
     return <K extends NestedKeys<T>>(key: K, vars?: any) =>
