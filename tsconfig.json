@@ -8,7 +8,12 @@
     "skipLibCheck": true,
     "esModuleInterop": true,
     "jsx": "react-jsx",
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "lib": [
+      "ES2021",
+      "ES2021.Intl",
+      "DOM"
+    ]
   },
   "include": [
     "src"
