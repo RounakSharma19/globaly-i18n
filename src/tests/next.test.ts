@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createNextI18n } from "../next/server";
+import { I18n } from "../core/i18n";
 
 const resources: Record<string, Record<string, string>> = {
   en: { title: "Hello" },
@@ -34,6 +35,22 @@ describe("Next.js integration", () => {
     expect(english.getLanguage()).toBe("en");
     expect(german.getLanguage()).toBe("de");
     expect(french.getLanguage()).toBe("fr");
+  });
+
+
+  it("supports serializable resource hydration without a server instance", async () => {
+    const serverI18n = await createNextI18n(config, "de");
+    const clientI18n = new I18n({
+      defaultLang: "en",
+      initialLanguage: "de",
+      namespaces: ["common"],
+      resources: serverI18n.getResources(),
+      loader: async (locale: string) => resources[locale] || {},
+    });
+
+    expect(clientI18n.getLanguage()).toBe("de");
+    expect(clientI18n.getServerSnapshot()).toBe("de");
+    expect(clientI18n.t("common:title")).toBe("Hallo");
   });
 
   it("rejects an empty locale", async () => {
