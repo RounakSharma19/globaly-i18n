@@ -622,7 +622,14 @@ export default async function LocaleLayout({
   return (
     <html lang={locale}>
       <body>
-        <NextI18nProvider i18n={i18n}>{children}</NextI18nProvider>
+        <NextI18nProvider
+          defaultLang="en"
+          initialLanguage={locale}
+          namespaces={["common"]}
+          resources={i18n.getResources()}
+        >
+          {children}
+        </NextI18nProvider>
       </body>
     </html>
   );
@@ -655,5 +662,8 @@ provider boundary. Avoid module-level mutable i18n instances in server code.
 
 The explicit locale is used as the instance's initial language and server
 snapshot, and its resources (including configured fallbacks) are loaded before
-the instance is returned. The helper does not read cookies, headers, or
-Next.js request APIs automatically; pass the locale resolved by your app.
+the instance is returned. Pass the JSON-serializable result of
+`i18n.getResources()` to `NextI18nProvider`; do not pass the server-side
+`I18n` instance across the Server/Client Component boundary. The helper does
+not read cookies, headers, or Next.js request APIs automatically; pass the
+locale resolved by your app.
