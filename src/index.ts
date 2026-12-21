@@ -36,3 +36,6 @@ export { formatRelativeTime, formatRelativeDate } from "./formatting/relativeTim
 export { formatList } from "./formatting/list";
 export { formatDisplayName } from "./formatting/displayNames";
 export { getLocaleDirection, isRTL } from "./formatting/direction";
+
+export { formatMessage } from "./formatting/icu";
+export type { MessagePart, MessageValue, MessageValues } from "./formatting/icu";

@@ -550,3 +550,34 @@ import { getLocaleDirection, isRTL } from "globaly-i18n";
 getLocaleDirection("ar"); // "rtl"
 isRTL("he-IL"); // true
 ```
+
+
+# 🧩 ICU MessageFormat and Rich Text (v1.4.0)
+
+Use `formatMessage` for named arguments, select/plural/selectordinal branches,
+locale-aware number/date/time formatting, and rich-text tag callbacks.
+
+```ts
+import { formatMessage } from "globaly-i18n";
+
+formatMessage("Hello {name}", { name: "Ada" }, "en");
+formatMessage(
+  "{count, plural, one {# message} other {# messages}}",
+  { count: 3 },
+  "en"
+);
+formatMessage(
+  "You have <strong>{count}</strong> messages",
+  { count: 3, strong: (children) => ({ type: "strong", children }) },
+  "en"
+);
+```
+
+Rich-text tags are mapped to callback values with the same tag name. Each
+callback receives its formatted child parts and may return framework elements
+or any other application value. When a message contains rich values, the
+result is an array of text and rich parts; otherwise it is a string.
+
+Supported ICU argument forms include simple arguments, number/date/time,
+select, plural, and selectordinal, including nested branches and plural offsets.
+Number/date/time formatting is delegated to the runtime's `Intl` APIs.
