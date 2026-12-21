@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { createNextI18n } from "../next/server";
+
+const resources: Record<string, Record<string, string>> = {
+  en: { title: "Hello" },
+  de: { title: "Hallo" },
+  fr: { title: "Bonjour" },
+};
+
+const config = {
+  defaultLang: "en",
+  namespaces: ["common"],
+  loader: async (locale: string) => resources[locale] || {},
+};
+
+describe("Next.js integration", () => {
+  it("creates a locale-specific instance with loaded resources", async () => {
+    const i18n = await createNextI18n(config, "de");
+    expect(i18n.getLanguage()).toBe("de");
+    expect(i18n.getServerSnapshot()).toBe("de");
+    expect(i18n.t("common:title")).toBe("Hallo");
+  });
+
+  it("isolates concurrent server requests by locale", async () => {
+    const [english, german, french] = await Promise.all([
+      createNextI18n(config, "en"),
+      createNextI18n(config, "de"),
+      createNextI18n(config, "fr"),
+    ]);
+
+    expect(english.t("common:title")).toBe("Hello");
+    expect(german.t("common:title")).toBe("Hallo");
+    expect(french.t("common:title")).toBe("Bonjour");
+    expect(english.getLanguage()).toBe("en");
+    expect(german.getLanguage()).toBe("de");
+    expect(french.getLanguage()).toBe("fr");
+  });
+
+  it("rejects an empty locale", async () => {
+    await expect(createNextI18n(config, " ")).rejects.toThrow(
+      "createNextI18n requires a non-empty locale"
+    );
+  });
+});
