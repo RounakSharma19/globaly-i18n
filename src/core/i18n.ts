@@ -28,6 +28,7 @@ export class I18n<T extends Record<string, any> = any> {
         ? detectLanguage(detectionContext)
         : null;
     this.currentLang = config.initialLanguage || detected || config.defaultLang;
+    this.translations = config.resources ? { ...config.resources } : {};
     this.fallbackLang = config.fallbackLang ? (Array.isArray(config.fallbackLang) ? config.fallbackLang : [config.fallbackLang]) : [];
   }
 
