@@ -78,9 +78,35 @@ function render(input: string, values: MessageValues, locale: string, pluralValu
   const flush = () => { if (text) { output.push(text); text = ""; } };
 
   for (let i = 0; i < input.length;) {
-    if (input[i] === "'" && (input[i + 1] === "{" || input[i + 1] === "}" || input[i + 1] === "<" || input[i + 1] === "'")) {
-      if (input[i + 1] === "'") { text += "'"; i += 2; }
-      else { text += input[i + 1]; i += 2; }
+    if (input[i] === "'") {
+      if (input[i + 1] === "'") {
+        text += "'";
+        i += 2;
+        continue;
+      }
+
+      // In ICU apostrophe-friendly mode, quote syntax characters until
+      // the matching apostrophe so braces and tags remain literal text.
+      if (input[i + 1] === "{" || input[i + 1] === "}" || input[i + 1] === "<") {
+        i++;
+        while (i < input.length) {
+          if (input[i] === "'") {
+            if (input[i + 1] === "'") {
+              text += "'";
+              i += 2;
+              continue;
+            }
+            i++;
+            break;
+          }
+          text += input[i++];
+        }
+        continue;
+      }
+
+      // An apostrophe before ordinary text is literal in ICU's default mode.
+      text += "'";
+      i++;
       continue;
     }
 
