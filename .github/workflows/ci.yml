@@ -9,32 +9,47 @@ on:
 
 jobs:
   quality:
-    name: Build, test, and typecheck
+    name: Build, test, and typecheck (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: npm
       - name: Install dependencies
         run: npm ci
       - name: Build package
         run: npm run build
-      - name: Run tests
+      - name: Run unit and integration tests
         run: npm test -- --run
       - name: Verify package contents
         run: npm pack --dry-run
-      - name: TypeScript check (core and React entry points)
+      - name: TypeScript check (all source entry points)
         run: timeout 120s npx tsc --noEmit --pretty false
-      - name: Smoke-test package entry points
+      - name: Smoke-test ESM entry points
         run: |
-          node --input-type=module -e "await import('./dist/index.mjs'); await import('./dist/react.mjs')"
-          node -e "require('./dist/index.js'); require('./dist/react.js')"
-      - name: Audit dependencies
+          node --input-type=module -e "await import('./dist/index.mjs'); await import('./dist/react.mjs'); await import('./dist/next/server.mjs'); await import('./dist/next/client.mjs')"
+      - name: Smoke-test CommonJS entry points
+        run: |
+          node -e "require('./dist/index.js'); require('./dist/react.js'); require('./dist/next/server.js'); require('./dist/next/client.js')"
+      - name: Install packed package in a clean consumer
+        run: |
+          PACKAGE_TGZ="$(npm pack --silent)"
+          mkdir -p /tmp/globaly-i18n-consumer
+          cd /tmp/globaly-i18n-consumer
+          npm init -y
+          npm install "$GITHUB_WORKSPACE/$PACKAGE_TGZ" react@18
+          node --input-type=module -e "await import('globaly-i18n'); await import('globaly-i18n/react'); await import('globaly-i18n/next/server'); await import('globaly-i18n/next/client')"
+          node -e "require('globaly-i18n'); require('globaly-i18n/react'); require('globaly-i18n/next/server'); require('globaly-i18n/next/client')"
+      - name: Audit dependencies (report advisories)
         run: |
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, advisories:Object.values(a.vulnerabilities||{}).map(v=>({name:v.name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range})}))},null,2))"

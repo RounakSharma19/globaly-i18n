@@ -34,6 +34,8 @@ export interface I18nConfig<T = Translation> {
   initialLanguage?: string;
   /** Optional persistence adapter. Omit to use guarded browser localStorage. */
   storage?: LanguageStorage;
+  /** Preloaded locale resources, useful for serializable SSR-to-client hydration. */
+  resources?: Record<string, Record<string, Translation>>;
   debug?: boolean;
   loader: Loader;
 }
