@@ -58,4 +58,50 @@ describe("Next.js integration", () => {
       "createNextI18n requires a non-empty locale"
     );
   });
+
+  it("loads configured fallback resources for the requested locale", async () => {
+    const calls: string[] = [];
+    const fallbackConfig = {
+      defaultLang: "en",
+      fallbackLang: "en",
+      namespaces: ["common"],
+      loader: async (locale: string) => {
+        calls.push(locale);
+        return locale === "en" ? { title: "Fallback title" } : {};
+      },
+    };
+
+    const i18n = await createNextI18n(fallbackConfig, "de");
+
+    expect(i18n.getLanguage()).toBe("de");
+    expect(i18n.t("common:title")).toBe("Fallback title");
+    expect(calls.sort()).toEqual(["de", "en"]);
+  });
+
+  it("does not reload resources supplied for the requested locale", async () => {
+    let loaderCalls = 0;
+    const i18n = await createNextI18n({
+      defaultLang: "en",
+      namespaces: ["common"],
+      resources: { de: { common: { title: "Preloaded" } } },
+      loader: async () => {
+        loaderCalls += 1;
+        return {};
+      },
+    }, "de");
+
+    expect(i18n.t("common:title")).toBe("Preloaded");
+    expect(loaderCalls).toBe(0);
+  });
+
+  it("propagates resource loader failures to the server caller", async () => {
+    await expect(createNextI18n({
+      defaultLang: "en",
+      namespaces: ["common"],
+      loader: async () => {
+        throw new Error("translation backend unavailable");
+      },
+    }, "de")).rejects.toThrow("translation backend unavailable");
+  });
+
 });
