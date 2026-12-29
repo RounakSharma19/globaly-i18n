@@ -7,11 +7,7 @@ export async function createI18n<T extends Record<string, any> = any>(
 ) {
   const i18n = new I18n<T>(config);
   const initialLanguage = i18n.getLanguage();
-
   await i18n.loadLanguage(initialLanguage);
-
-
-
   return i18n;
 }
 
@@ -39,3 +35,7 @@ export { getLocaleDirection, isRTL } from "./formatting/direction";
 
 export { formatMessage } from "./formatting/icu";
 export type { MessagePart, MessageValue, MessageValues } from "./formatting/icu";
+
+export { createRemoteLoaderPlugin } from "./plugins/remoteLoader";
+export type { RemoteLoaderOptions } from "./plugins/remoteLoader";
+export type { I18nPlugin, PluginLoadContext, PluginNext } from "./plugins/types";
