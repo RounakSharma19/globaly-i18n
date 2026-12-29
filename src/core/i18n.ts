@@ -5,6 +5,7 @@ import { resolvePlural } from "../plural/pluralRules";
 import { detectLanguage } from "../detection/detectLanguage";
 import { I18nConfig } from "../types";
 import { NestedKeys } from "../types/nestedKeys";
+import type { I18nPlugin, PluginLoadContext, PluginNext } from "../plugins/types";
 import { getFallbackLanguages } from "./fallback";
 
 const STORAGE_KEY = "globaly-i18n-language";
@@ -16,6 +17,7 @@ export class I18n<T extends Record<string, any> = any> {
   private loading = new Map<string, Promise<void>>();
   private cache = new Map<string, any>();
   private listeners = new Set<() => void>();
+  private plugins: I18nPlugin[] = [];
 
   constructor(private config: I18nConfig<T>) {
     const detectionContext = {
@@ -29,7 +31,38 @@ export class I18n<T extends Record<string, any> = any> {
         : null;
     this.currentLang = config.initialLanguage || detected || config.defaultLang;
     this.translations = config.resources ? { ...config.resources } : {};
-    this.fallbackLang = config.fallbackLang ? (Array.isArray(config.fallbackLang) ? config.fallbackLang : [config.fallbackLang]) : [];
+    this.fallbackLang = config.fallbackLang
+      ? (Array.isArray(config.fallbackLang) ? config.fallbackLang : [config.fallbackLang])
+      : [];
+
+    for (const plugin of config.plugins || []) this.use(plugin);
+  }
+
+  /** Register a resource-loading plugin on this instance. */
+  use(plugin: I18nPlugin): this {
+    if (!plugin || typeof plugin.name !== "string" || !plugin.name.trim()) {
+      throw new TypeError("An i18n plugin must have a non-empty name");
+    }
+    if (this.plugins.some((registered) => registered.name === plugin.name)) {
+      throw new Error(`An i18n plugin named "${plugin.name}" is already registered`);
+    }
+    this.plugins.push(plugin);
+    return this;
+  }
+
+  private async loadTranslation(
+    locale: string,
+    namespace?: string
+  ): Promise<Record<string, any>> {
+    const context: PluginLoadContext = { locale, namespace };
+    const run = (index: number): Promise<Record<string, any>> => {
+      const plugin = this.plugins[index];
+      if (!plugin) return this.config.loader(locale, namespace);
+      if (!plugin.load) return run(index + 1);
+      const next: PluginNext = () => run(index + 1);
+      return plugin.load(context, next);
+    };
+    return run(0);
   }
 
   private notify(): void {
@@ -57,13 +90,13 @@ export class I18n<T extends Record<string, any> = any> {
 
     const task = (async () => {
       if (this.config.namespaces?.length) {
-        this.translations[lang] = await loadNamespaces(
-          lang,
-          this.config.namespaces,
-          this.config.loader
-        );
+        const resources: Record<string, any> = {};
+        for (const namespace of this.config.namespaces) {
+          resources[namespace] = await this.loadTranslation(lang, namespace);
+        }
+        this.translations[lang] = resources;
       } else {
-        const data = await this.config.loader(lang);
+        const data = await this.loadTranslation(lang);
         this.translations[lang] = { default: data };
       }
     })();
@@ -155,7 +188,7 @@ export class I18n<T extends Record<string, any> = any> {
 
   /** Load a namespace for a specific locale without changing the active locale. */
   async loadNamespaceFor(lang: string, namespace: string): Promise<void> {
-    const data = await this.config.loader(lang, namespace);
+    const data = await this.loadTranslation(lang, namespace);
     if (!this.translations[lang]) this.translations[lang] = {};
     this.translations[lang][namespace] = data;
     this.cache.clear();

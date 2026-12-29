@@ -1,3 +1,5 @@
+import type { I18nPlugin } from "../plugins/types";
+
 export type Translation = Record<string, any>;
 
 export type Loader = (lang: string, namespace?: string) => Promise<Translation>;
@@ -36,6 +38,8 @@ export interface I18nConfig<T = Translation> {
   storage?: LanguageStorage;
   /** Preloaded locale resources, useful for serializable SSR-to-client hydration. */
   resources?: Record<string, Record<string, Translation>>;
+  /** Resource-loading plugins, executed in registration order. */
+  plugins?: I18nPlugin[];
   debug?: boolean;
   loader: Loader;
 }

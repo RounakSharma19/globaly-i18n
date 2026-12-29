@@ -667,3 +667,67 @@ the instance is returned. Pass the JSON-serializable result of
 `I18n` instance across the Server/Client Component boundary. The helper does
 not read cookies, headers, or Next.js request APIs automatically; pass the
 locale resolved by your app.
+
+
+# 🧩 Plugin System and Remote Translation Loading (v1.6.0)
+
+Plugins can intercept translation resource loading in registration order. Each
+plugin receives the locale and namespace plus a `next()` function that
+delegates to the next plugin or the configured loader.
+
+## Register a plugin
+
+```ts
+import { createI18n, type I18nPlugin } from "globaly-i18n";
+
+const auditPlugin: I18nPlugin = {
+  name: "audit",
+  async load(context, next) {
+    const resources = await next();
+    console.info("Loaded translations", context.locale, context.namespace);
+    return resources;
+  },
+};
+
+const i18n = await createI18n({
+  defaultLang: "en",
+  namespaces: ["common"],
+  loader: async (locale, namespace) => loadLocalMessages(locale, namespace),
+  plugins: [auditPlugin],
+});
+
+// Plugins can also be registered on an existing instance.
+i18n.use({
+  name: "runtime-plugin",
+  async load(_context, next) {
+    return { ...(await next()), source: "plugin" };
+  },
+});
+```
+
+## Load translations from a remote JSON endpoint
+
+`createRemoteLoaderPlugin` requests
+`{baseUrl}/{locale}/{namespace}.json` by default. A remote 404 falls back to
+the configured loader unless `fallbackOnNotFound` is set to `false`.
+Other HTTP errors and invalid JSON resource shapes are reported to the caller.
+
+```ts
+import { createI18n, createRemoteLoaderPlugin } from "globaly-i18n";
+
+const i18n = await createI18n({
+  defaultLang: "en",
+  namespaces: ["common", "account"],
+  loader: async (locale, namespace) =>
+    import(`./locales/${locale}/${namespace}.json`).then((module) => module.default),
+  plugins: [
+    createRemoteLoaderPlugin({
+      baseUrl: "https://translations.example.com",
+      headers: { "x-app-id": "web" },
+    }),
+  ],
+});
+```
+
+You can inject a custom `fetcher` for tests or runtime-specific networking,
+and use `getUrl(locale, namespace)` to override the endpoint convention.
