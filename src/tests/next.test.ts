@@ -81,7 +81,7 @@ describe("Next.js integration", () => {
   it("does not reload resources supplied for the requested locale", async () => {
     let loaderCalls = 0;
     const i18n = await createNextI18n({
-      defaultLang: "en",
+      defaultLang: "de",
       namespaces: ["common"],
       resources: { de: { common: { title: "Preloaded" } } },
       loader: async () => {
