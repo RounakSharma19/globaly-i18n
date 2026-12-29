@@ -581,3 +581,89 @@ result is an array of text and rich parts; otherwise it is a string.
 Supported ICU argument forms include simple arguments, number/date/time,
 select, plural, and selectordinal, including nested branches and plural offsets.
 Number/date/time formatting is delegated to the runtime's `Intl` APIs.
+
+
+# ▲ Next.js Integration (v1.5.0)
+
+The Next.js adapter provides a request-scoped server instance and a client
+provider entry point. It works with the App Router and Pages Router without
+importing Next.js runtime APIs into the library.
+
+## App Router
+
+Create the instance inside the request/render path using the locale resolved
+by your route, middleware, or application logic. Do not store an instance in
+module scope: each request must receive its own instance.
+
+```tsx
+// app/[locale]/layout.tsx
+import { createNextI18n } from "globaly-i18n/next/server";
+import { NextI18nProvider } from "globaly-i18n/next/client";
+import { loadMessages } from "@/lib/messages";
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const i18n = await createNextI18n(
+    {
+      defaultLang: "en",
+      fallbackLang: "en",
+      namespaces: ["common"],
+      loader: loadMessages,
+    },
+    locale
+  );
+
+  return (
+    <html lang={locale}>
+      <body>
+        <NextI18nProvider
+          defaultLang="en"
+          initialLanguage={locale}
+          namespaces={["common"]}
+          resources={i18n.getResources()}
+        >
+          {children}
+        </NextI18nProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+In a Server Component, use the instance's translator directly:
+
+```tsx
+const title = i18n.t("common:home.title");
+```
+
+In a Client Component, use the client provider:
+
+```tsx
+"use client";
+import { useTranslation } from "globaly-i18n/next/client";
+
+export function Greeting() {
+  const { t, language, setLanguage } = useTranslation();
+  return <button onClick={() => setLanguage("de")}>{t("common:greeting")} ({language})</button>;
+}
+```
+
+## Pages Router
+
+Call `createNextI18n(config, locale)` inside `getServerSideProps` for each
+request. Pass the resulting instance or serialized messages to the page's
+provider boundary. Avoid module-level mutable i18n instances in server code.
+
+The explicit locale is used as the instance's initial language and server
+snapshot, and its resources (including configured fallbacks) are loaded before
+the instance is returned. Pass the JSON-serializable result of
+`i18n.getResources()` to `NextI18nProvider`; do not pass the server-side
+`I18n` instance across the Server/Client Component boundary. The helper does
+not read cookies, headers, or Next.js request APIs automatically; pass the
+locale resolved by your app.

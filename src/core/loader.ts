@@ -1,19 +1,14 @@
-import { getCache, setCache } from "./cache";
-
+/**
+ * Load one locale/namespace resource.
+ *
+ * Resource caching is owned by each I18n instance. Keeping a module-global
+ * cache here can leak stale translations between independent instances and
+ * concurrent SSR requests that happen to use the same locale and namespace.
+ */
 export async function loadLanguage(
   lang: string,
   loader: any,
   namespace?: string,
 ) {
-  const key = `${lang}:${namespace || "default"}`;
-
-  const cached = getCache(key);
-
-  if (cached) return cached;
-
-  const data = await loader(lang, namespace);
-
-  setCache(key, data);
-
-  return data;
+  return loader(lang, namespace);
 }

@@ -28,6 +28,7 @@ export class I18n<T extends Record<string, any> = any> {
         ? detectLanguage(detectionContext)
         : null;
     this.currentLang = config.initialLanguage || detected || config.defaultLang;
+    this.translations = config.resources ? { ...config.resources } : {};
     this.fallbackLang = config.fallbackLang ? (Array.isArray(config.fallbackLang) ? config.fallbackLang : [config.fallbackLang]) : [];
   }
 
@@ -126,6 +127,16 @@ export class I18n<T extends Record<string, any> = any> {
 
   getLanguage(): string {
     return this.currentLang;
+  }
+
+  /** Return a serializable snapshot of loaded locale resources for SSR hydration. */
+  getResources(): Record<string, Record<string, any>> {
+    return Object.fromEntries(
+      Object.entries(this.translations).map(([locale, namespaces]) => [
+        locale,
+        { ...namespaces },
+      ])
+    );
   }
 
   /** Return a translator bound to one language without mutating shared state. */
